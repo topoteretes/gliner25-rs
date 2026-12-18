@@ -79,13 +79,19 @@ pub use relations::{
 };
 pub use runtime::Precision;
 
-/// Initialises the ONNX Runtime environment. Call once per process; later calls
-/// are ignored.
+pub use ort::environment::Environment;
+
+/// Creates the process's ONNX Runtime [`Environment`], to pass to
+/// [`BoundaryEngine::new`].
 ///
-/// In `ort` rc.13 `commit()` returns `bool` rather than `Result`: `false` means
-/// an environment already existed, not that anything failed.
-pub fn init(name: &str) -> bool {
-    ort::init().with_name(name.to_string()).commit()
+/// `ort` allows one environment per process, for the life of the process:
+/// once one has been created, every later call fails with "only one
+/// environment is allowed per process", even after it is dropped. Call this
+/// once and keep the result. When the binary links another `ort` consumer,
+/// do not call it at all: pass that consumer's environment to
+/// [`BoundaryEngine::new`] instead, so both share the one ONNX Runtime allows.
+pub fn init(name: &str) -> ort::Result<Environment> {
+    ort::init().with_name(name.to_string()).build()
 }
 
 #[cfg(feature = "test-support")]

@@ -58,7 +58,7 @@ test-support = []
 # it. Pulls `ort-sys/disable-linking`, which makes `ort-sys`'s build script
 # return early: with this on, *nothing* downloads or links ONNX Runtime for
 # the whole build graph, so a co-linked consumer such as
-# `cognee-embedding/onnx` would panic in `ort::init().commit()`. Turn it on
+# `cognee-embedding/onnx` would panic creating its ONNX Runtime environment. Turn it on
 # only when every `ort` consumer in the artifact agrees to load a dylib.
 load-dynamic = ["ort/load-dynamic"]
 

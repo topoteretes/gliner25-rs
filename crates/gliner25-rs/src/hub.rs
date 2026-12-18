@@ -12,7 +12,8 @@
 //!
 //! // Uses ./models/g25 if it holds an export, downloads it if it does not.
 //! let cfg = BoundaryConfig::new("models/g25").or_download(hub::GLINER25_MULTI_V1);
-//! let mut engine = BoundaryEngine::new(cfg)?;
+//! let environment = gliner25_rs::init("my-app")?;
+//! let mut engine = BoundaryEngine::new(&environment, cfg)?;
 //! # Ok::<(), anyhow::Error>(())
 //! ```
 //!

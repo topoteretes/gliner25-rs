@@ -42,6 +42,7 @@ use anyhow::{Result, anyhow};
 use serde::Deserialize;
 use std::path::PathBuf;
 
+use ort::environment::Environment;
 use ort::session::Session;
 
 use crate::error::GlinerError;
@@ -446,11 +447,22 @@ pub struct BoundaryEngine {
     dir: PathBuf,
     precision: Precision,
     intra_threads: usize,
+    /// The ONNX Runtime environment the caller passed to [`BoundaryEngine::new`],
+    /// kept for the heads and the relation scorer that load on first use.
+    environment: Environment,
     default_policy: OverlapPolicy,
 }
 
 impl BoundaryEngine {
-    pub fn new(config: BoundaryConfig) -> Result<Self> {
+    /// Loads the export described by `config`, building every session from
+    /// `environment`.
+    ///
+    /// `ort` allows one [`Environment`] per process, for the life of the
+    /// process, so the engine never creates one: pass the environment the rest
+    /// of the binary uses (another `ort` consumer's, or [`crate::init`]'s when
+    /// this crate is the only one). The engine keeps a handle to it for the
+    /// sessions it loads lazily.
+    pub fn new(environment: &Environment, config: BoundaryConfig) -> Result<Self> {
         #[allow(unused_mut)]
         let mut config = config;
 
@@ -547,7 +559,7 @@ impl BoundaryEngine {
                     config.precision.legacy_subdir(),
                 ))
             })?;
-            build_session(&path, config.intra_threads)
+            build_session(environment, &path, config.intra_threads)
         };
 
         let mut buckets: Vec<usize> = manifest.length_buckets.clone();
@@ -576,6 +588,7 @@ impl BoundaryEngine {
             dir,
             precision: config.precision,
             intra_threads: config.intra_threads,
+            environment: environment.clone(),
             default_policy,
         })
     }
@@ -1079,7 +1092,8 @@ impl BoundaryEngine {
                     self.precision.legacy_subdir(),
                 ))
             })?;
-            self.heads[slot].1 = Some(build_session(&path, self.intra_threads)?);
+            self.heads[slot].1 =
+                Some(build_session(&self.environment, &path, self.intra_threads)?);
         }
         Ok(slot)
     }
@@ -1333,7 +1347,8 @@ impl BoundaryEngine {
                     self.precision.legacy_subdir(),
                 ))
             })?;
-        self.relation_scorer = Some(build_session(&path, self.intra_threads)?);
+        self.relation_scorer =
+            Some(build_session(&self.environment, &path, self.intra_threads)?);
         Ok(())
     }
 }

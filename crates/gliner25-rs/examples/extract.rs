@@ -14,10 +14,10 @@ fn main() -> anyhow::Result<()> {
         .nth(1)
         .unwrap_or_else(|| "models/gliner2.5-multi-v1-onnx".to_string());
 
-    gliner25_rs::init("gliner25-example");
+    let environment = gliner25_rs::init("gliner25-example")?;
 
     let t0 = Instant::now();
-    let mut engine = BoundaryEngine::new(BoundaryConfig::new(&dir))?;
+    let mut engine = BoundaryEngine::new(&environment, BoundaryConfig::new(&dir))?;
     let m = engine.manifest();
     println!(
         "loaded in {:.2}s — pool_size {}, buckets {:?}, overlap {}",

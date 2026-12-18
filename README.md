@@ -54,14 +54,15 @@ If it does not, the export is fetched from the Hub before the engine starts:
 ```rust
 use gliner25_rs::{BoundaryConfig, BoundaryEngine, hub};
 
+let environment = gliner25_rs::init("my-app")?;   // the ONNX Runtime environment, once per process
 let cfg = BoundaryConfig::new("models/gliner2.5-onnx").or_download(hub::GLINER25_MULTI_V1);
-let mut engine = BoundaryEngine::new(cfg)?;   // downloads only if the directory is empty
+let mut engine = BoundaryEngine::new(&environment, cfg)?;   // downloads only if the directory is empty
 ```
 
 Skip the local path entirely and work straight out of the cache:
 
 ```rust
-let mut engine = BoundaryEngine::new(BoundaryConfig::from_hub(hub::GLINER25_MULTI_V1))?;
+let mut engine = BoundaryEngine::new(&environment, BoundaryConfig::from_hub(hub::GLINER25_MULTI_V1))?;
 ```
 
 **The local directory always wins.** A checkout already on disk is never
@@ -256,9 +257,10 @@ gliner25-rs = "0.5"
 use gliner25_rs::{BoundaryConfig, BoundaryEngine, SchemaTask, hub};
 
 fn main() -> anyhow::Result<()> {
-    gliner25_rs::init("entity-extract");
+    let environment = gliner25_rs::init("entity-extract")?;
 
-    let mut engine = BoundaryEngine::new(BoundaryConfig::from_hub(hub::GLINER25_MULTI_V1))?;
+    let mut engine =
+        BoundaryEngine::new(&environment, BoundaryConfig::from_hub(hub::GLINER25_MULTI_V1))?;
 
     let text = "Mario Rossi works at Apple in Cupertino.";
     let tasks = vec![SchemaTask::Entities(vec![
@@ -295,8 +297,9 @@ cargo run --release --example extract -p gliner25-rs -- models/gliner2.5-multi-v
 ```rust
 use gliner25_rs::{BoundaryConfig, BoundaryEngine, SchemaTask};
 
-gliner25_rs::init("my-app");
-let mut engine = BoundaryEngine::new(BoundaryConfig::new("models/gliner2.5-multi-v1-onnx"))?;
+let environment = gliner25_rs::init("my-app")?;
+let mut engine =
+    BoundaryEngine::new(&environment, BoundaryConfig::new("models/gliner2.5-multi-v1-onnx"))?;
 
 let tasks = vec![SchemaTask::Entities(vec![
     "person".into(), "organization".into(), "location".into(),
@@ -317,8 +320,8 @@ schema families, the documented remedy.
 
 ## Requirements
 
-- Rust **edition 2024**, MSRV **1.88**
-- `ort` **≥ 2.0.0-rc.13, < 3.0**, with `default-features = false` — nothing is
+- Rust **edition 2024**, MSRV **1.92**
+- `ort` **≥ 2.0.0-rc.15, < 3.0**, with `default-features = false` — nothing is
   downloaded at build time and no execution-provider libraries are copied next
   to your binary.
 - ONNX Runtime shared library **1.23 or newer**, resolved at run time from
@@ -360,7 +363,13 @@ schema families, the documented remedy.
   `main` sidesteps the crash, at the cost of skipping every other destructor
   too.
 
-  **The rc.13 floor is not arbitrary.** Release candidates 10 through 12 were
+  **The floor is now rc.15** (cognee fork, FORK.md Delta 7): rc.14 replaced
+  the global `ort::init().commit()` with an explicit `Environment` that every
+  session takes, and `ort` allows one per process. `gliner25_rs::init` returns
+  it and `BoundaryEngine::new` takes it; a binary with another `ort` consumer
+  passes that consumer's environment instead of calling `init`.
+
+  **The rc.13 floor was not arbitrary.** Release candidates 10 through 12 were
   tried and rejected: on **ARM CPU** some models hung during session
   initialisation or inference, reproducibly enough that this project stayed on
   rc.9 for months rather than move to them. rc.13 is the first candidate since

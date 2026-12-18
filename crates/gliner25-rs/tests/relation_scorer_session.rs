@@ -224,7 +224,19 @@ fn engine(precision: Option<Precision>) -> Option<BoundaryEngine> {
     if let Some(p) = precision {
         config = config.with_precision(p);
     }
-    Some(BoundaryEngine::new(config).expect("the export is present but the engine did not build"))
+    Some(
+        BoundaryEngine::new(environment(), config)
+            .expect("the export is present but the engine did not build"),
+    )
+}
+
+/// The one ONNX Runtime environment of this test binary. `ort` allows one per
+/// process, and the tests here build several engines, so they share it.
+fn environment() -> &'static gliner25_rs::Environment {
+    static ENVIRONMENT: std::sync::OnceLock<gliner25_rs::Environment> = std::sync::OnceLock::new();
+    ENVIRONMENT.get_or_init(|| {
+        gliner25_rs::init("gliner25-relation-scorer-session").expect("the ONNX Runtime environment")
+    })
 }
 
 fn skipped(what: &str) {

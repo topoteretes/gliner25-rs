@@ -1,6 +1,13 @@
 // Copyright 2026 Dario Finardi. Published by Jugaad s.r.l. — Apache-2.0
 
-//! Shared helpers layered on top of `ort` 2.0.0-rc.13.
+//! Shared helpers layered on top of `ort` 2.0.0-rc.15.
+//!
+//! ## What changed since rc.13
+//!
+//! - `ort::init().commit()` is gone. Every `Session::builder` takes an explicit
+//!   [`Environment`], and a process may create only one, for the life of the
+//!   process, so [`build_session`] takes the caller's.
+//! - `AllocationDevice` carries a lifetime; the constants are `'static`.
 //!
 //! ## What changed since rc.9
 //!
@@ -34,6 +41,7 @@ use ort::ep::ExecutionProviderDispatch;
     feature = "xnnpack",
 ))]
 use ort::ep;
+use ort::environment::Environment;
 use ort::session::Session;
 use ort::session::builder::SessionBuilder;
 use ort::value::{DynValue, Tensor};
@@ -281,7 +289,7 @@ pub fn provider_has_device_memory() -> bool {
 }
 
 /// The ORT allocation device matching the configured provider.
-pub fn allocation_device() -> ort::memory::AllocationDevice {
+pub fn allocation_device() -> ort::memory::AllocationDevice<'static> {
     use ort::memory::AllocationDevice;
     // COGNEE FORK DELTA: same reasoning as `provider_has_device_memory` — the
     // guards keep this consistent with what `execution_providers` registered.
@@ -299,14 +307,18 @@ pub fn allocation_device() -> ort::memory::AllocationDevice {
 
 /// Builds a session with the common options applied.
 ///
-/// `ort::init()` is the caller's responsibility and is not repeated here:
-/// in rc.13 `commit()` returns `bool` and a second call would simply be
-/// ignored.
-pub fn build_session(path: &Path, intra_threads: usize) -> Result<Session> {
+/// The session is built from the caller's `environment`. Since `ort` rc.14
+/// every session takes an explicit [`Environment`], and a process may create
+/// only one, for the life of the process, so this never creates its own.
+pub fn build_session(
+    environment: &Environment,
+    path: &Path,
+    intra_threads: usize,
+) -> Result<Session> {
     if !path.exists() {
         return Err(anyhow!("missing ONNX fragment: {}", path.display()));
     }
-    let mut builder: SessionBuilder = Session::builder()?
+    let mut builder: SessionBuilder = Session::builder(environment)?
         .with_intra_threads(intra_threads)
         .map_err(ort::Error::<()>::from)?;
 

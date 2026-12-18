@@ -9,7 +9,7 @@ members = [
 
 [workspace.package]
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.92"
 authors = ["Dario Finardi <df@dariofinardi.it>"]
 license = "Apache-2.0"
 repository = "https://github.com/dariofinardi/gliner25-rs"
@@ -22,7 +22,7 @@ homepage = "https://edito-pdf.com"
 # Caret, not `=`. An exact pin is right for an application and wrong for a
 # published library: it would stop anyone combining these crates with another
 # that also depends on ort, and there is no way for them to resolve it. `^` here
-# means >=2.0.0-rc.13 and <3.0.0, later release candidates included.
+# means >=2.0.0-rc.15 and <3.0.0, later release candidates included.
 #
 # The floor is rc.13 for a concrete reason, not caution. Release candidates 10
 # through 12 were tried in this project and rejected: on ARM CPU some models
@@ -30,6 +30,13 @@ homepage = "https://edito-pdf.com"
 # project stayed on rc.9 for months rather than move to them. rc.13 is the first
 # candidate since rc.9 that runs those models on ARM, which is why the migration
 # skipped three releases. Do not lower this floor.
+#
+# COGNEE FORK DELTA: the floor is now rc.15. rc.14 replaced the global
+# `ort::init().commit()` with an explicit `Environment` that every
+# `Session::builder` takes, and allows one per process, for the life of the
+# process; `BoundaryEngine::new` therefore takes the caller's environment
+# (FORK.md, "Caller-supplied ONNX Runtime environment"). rc.15 raises the
+# MSRV to 1.92 and is the version cognee builds against.
 #
 # Upwards the caret is a calculated risk. Between rc.9 and rc.13, `commit()`
 # changed its return type, `Session::run` began taking `&mut self`,
@@ -53,7 +60,7 @@ homepage = "https://edito-pdf.com"
 # graph: a binary that links this crate *and* another `ort` consumer that
 # expects a downloaded or system-linked ONNX Runtime ends up with neither. In
 # cognee that consumer is `cognee-embedding`'s `onnx` backend, whose
-# `ort::init().commit()` sits behind an `.expect(...)`, so it would panic at
+# environment setup sits behind an `.expect(...)`, so it would panic at
 # startup in every wheel, Node addon, C staticlib and CLI that ships it.
 # Enabling the feature stays a one-flag decision for a caller that genuinely
 # wants to load a dylib at run time.
@@ -67,7 +74,7 @@ homepage = "https://edito-pdf.com"
 # `onnx` backend already builds in, so this is the link mode the two agree on
 # by default. `tls-rustls`, not ort's default `tls-native`, for the same
 # reason the `hf-hub` entry below picks `ureq`: no `openssl`.
-ort = { version = "2.0.0-rc.13", default-features = false, features = [
+ort = { version = "2.0.0-rc.15", default-features = false, features = [
     "std", "ndarray", "half", "download-binaries", "tls-rustls",
 ] }
 ndarray = "0.17"

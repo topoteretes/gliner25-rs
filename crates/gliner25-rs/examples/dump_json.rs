@@ -21,8 +21,8 @@ fn main() -> anyhow::Result<()> {
     let dir = args.next().expect("usage: dump_json <models_dir> <cases.json>");
     let cases_path = args.next().expect("usage: dump_json <models_dir> <cases.json>");
 
-    gliner25_rs::init("dump_json");
-    let mut engine = BoundaryEngine::new(BoundaryConfig::new(&dir))?;
+    let environment = gliner25_rs::init("dump_json")?;
+    let mut engine = BoundaryEngine::new(&environment, BoundaryConfig::new(&dir))?;
 
     let cases: Vec<Case> = serde_json::from_slice(&std::fs::read(&cases_path)?)?;
     let params = BoundaryParams { threshold: 0.5, ..Default::default() };

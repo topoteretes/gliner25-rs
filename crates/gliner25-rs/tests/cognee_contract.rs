@@ -320,7 +320,7 @@ fn run(models: &Path) -> Result<()> {
         .map(|s| (s.name.as_str(), s))
         .collect();
 
-    gliner25_rs::init("cognee-parity");
+    let environment = gliner25_rs::init("cognee-parity")?;
 
     let config = BoundaryConfig::new(models);
     // Recorded for the marker line only: fp16-iobinding and fp32 produced
@@ -333,7 +333,7 @@ fn run(models: &Path) -> Result<()> {
     };
 
     let t0 = Instant::now();
-    let mut engine = BoundaryEngine::new(config)
+    let mut engine = BoundaryEngine::new(&environment, config)
         .with_context(|| format!("loading the GLiNER2.5 export at {}", models.display()))?;
     let load_seconds = t0.elapsed().as_secs_f64();
 

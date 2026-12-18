@@ -378,6 +378,45 @@ so the decision is visible rather than lost.
 
 ---
 
+## Delta 7 — `ort` 2.0.0-rc.15 and a caller-supplied ONNX Runtime environment
+
+**Files:** `Cargo.toml` (workspace `ort` requirement, `rust-version`),
+`crates/gliner25-rs/src/{lib,runtime,boundary}.rs`, the examples, the tests
+that build an engine, the READMEs.
+
+cognee moved to `ort` 2.0.0-rc.15 (ONNX Runtime 1.31). Since rc.14 every
+`Session::builder` takes an explicit `ort::environment::Environment`, and `ort`
+allows **one per process, for the life of the process**: the first is recorded
+in a `OnceLock` that is never reset, so a second `ort::init().build()` fails
+with "only one environment is allowed per process", even after the first is
+dropped. rc.13's "a second `ort::init().commit()` is silently ignored" is gone.
+
+cognee binaries link two `ort` consumers (this crate and `cognee-embedding`'s
+`onnx` engine), so the environment cannot belong to either. cognee keeps it in
+`cognee-ort-env` (`cognee_ort_env::ort_environment()`), and this crate takes it
+from the caller:
+
+- `BoundaryEngine::new(environment: &Environment, config)`. The engine keeps a
+  clone (an `Arc` handle) for the heads and the relation scorer it loads
+  lazily.
+- `runtime::build_session(environment, path, intra_threads)`.
+- `gliner25_rs::init(name)` now returns `ort::Result<Environment>` instead of
+  `bool`. It is for programs where this crate is the only `ort` consumer: call
+  it once and keep the result.
+- `pub use ort::environment::Environment` at the crate root.
+- `runtime::allocation_device()` returns `AllocationDevice<'static>` (rc.15
+  gave the type a lifetime).
+
+The `ort` floor moves from rc.13 to rc.15 (still a caret requirement), and the
+MSRV from 1.88 to rc.15's 1.92. The cognee parity gate
+(`tests/cognee_contract.rs`) still reports `ent_R=1.000 ent_P=1.000
+rel_R=1.000 rel_P=1.000` on ONNX Runtime 1.31.
+
+**Not sent upstream** yet: it is a breaking API change, and upstream may prefer
+another shape for it.
+
+---
+
 ## Deliberately not changed
 
 - **Formatting.** Upstream's tree is not `cargo fmt`-clean under default
