@@ -10,7 +10,7 @@ use std::time::Instant;
 fn main() -> anyhow::Result<()> {
     let dir = std::env::args().nth(1).expect("models dir");
     let target: usize = std::env::args().nth(2).and_then(|s| s.parse().ok()).unwrap_or(1200);
-    gliner25_rs::init("gliner25-long-document");
+    let environment = gliner25_rs::init("gliner25-long-document")?;
 
     // A document with known entities scattered through it, padded to length so
     // the boundary head's largest bucket is genuinely exceeded.
@@ -35,7 +35,7 @@ fn main() -> anyhow::Result<()> {
     let words = text.split_whitespace().count();
     println!("documento: {words} parole, {} byte", text.len());
 
-    let mut engine = BoundaryEngine::new(BoundaryConfig::new(&dir))?;
+    let mut engine = BoundaryEngine::new(&environment, BoundaryConfig::new(&dir))?;
     let m = engine.manifest();
     println!("bucket disponibili: {:?}  (massimo {})", m.length_buckets, m.length_buckets.iter().max().unwrap());
 

@@ -17,7 +17,8 @@
 //! use gliner25_rs::{BoundaryConfig, BoundaryEngine, SchemaTask};
 //!
 //! let document = std::fs::read_to_string("contract.txt")?;
-//! let mut engine = BoundaryEngine::new(BoundaryConfig::new("models/g25"))?;
+//! let environment = gliner25_rs::init("my-app")?;
+//! let mut engine = BoundaryEngine::new(&environment, BoundaryConfig::new("models/g25"))?;
 //! let tasks = vec![SchemaTask::Entities(vec!["person".into(), "location".into()])];
 //! let out = engine.extract_long(&document, &tasks)?;
 //! # Ok::<(), anyhow::Error>(())

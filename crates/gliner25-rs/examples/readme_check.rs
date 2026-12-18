@@ -10,8 +10,9 @@ use gliner25_rs::{BoundaryConfig, BoundaryEngine, BoundaryParams, SchemaTask, hu
 fn main() -> anyhow::Result<()> {
     return Ok(()); // compile-only
 
-    gliner25_rs::init("my-app");
-    let mut engine = BoundaryEngine::new(BoundaryConfig::new("models/gliner2.5-onnx"))?;
+    let environment = gliner25_rs::init("my-app")?;
+    let mut engine =
+        BoundaryEngine::new(&environment, BoundaryConfig::new("models/gliner2.5-onnx"))?;
 
     let tasks = vec![SchemaTask::Entities(vec!["person".into(), "location".into()])];
     let out = engine.extract("Mario Rossi lavora a Milano.", &tasks)?;

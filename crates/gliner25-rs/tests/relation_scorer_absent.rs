@@ -90,12 +90,13 @@ fn a_relation_schema_against_a_scorerless_export_is_an_error() {
         );
         return;
     };
-    gliner25_rs::init("gliner25-relation-scorer-absent");
+    let environment =
+        gliner25_rs::init("gliner25-relation-scorer-absent").expect("the ONNX Runtime environment");
 
     let mirror = mirror_without_a_relation_scorer(&models);
     // The load itself must succeed — only relations are refused. It also emits
     // the `[gliner25] warning:` line that is the other half of Delta 6.
-    let mut engine = BoundaryEngine::new(BoundaryConfig::new(&mirror))
+    let mut engine = BoundaryEngine::new(&environment, BoundaryConfig::new(&mirror))
         .expect("a scorer-less export must still load");
     assert!(
         !engine.manifest().enable_relation_scorer,

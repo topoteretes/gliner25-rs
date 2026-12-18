@@ -24,9 +24,9 @@ nonsense rather than an error.
 ```rust
 use gliner25_rs::{BoundaryConfig, BoundaryEngine, SchemaTask};
 
-gliner25_rs::init("my-app");                     // ort::init(), once per process
+let environment = gliner25_rs::init("my-app")?;  // the ONNX Runtime environment, once per process
 
-let mut engine = BoundaryEngine::new(BoundaryConfig::new("models/gliner2.5-onnx"))?;
+let mut engine = BoundaryEngine::new(&environment, BoundaryConfig::new("models/gliner2.5-onnx"))?;
 
 let tasks = vec![SchemaTask::Entities(vec!["person".into(), "location".into()])];
 let out = engine.extract("Mario Rossi lavora a Milano.", &tasks)?;

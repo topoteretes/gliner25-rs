@@ -22,10 +22,10 @@ fn main() -> anyhow::Result<()> {
     let dir = args.next().expect("usage: bench <models_dir> [runs]");
     let runs: usize = args.next().and_then(|s| s.parse().ok()).unwrap_or(50);
 
-    gliner25_rs::init("bench");
+    let environment = gliner25_rs::init("bench")?;
 
     let t0 = Instant::now();
-    let mut engine = BoundaryEngine::new(BoundaryConfig::new(&dir))?;
+    let mut engine = BoundaryEngine::new(&environment, BoundaryConfig::new(&dir))?;
     println!("execution mode: {:?}", engine.execution());
     let load = t0.elapsed();
 

@@ -24,9 +24,9 @@ fn main() -> anyhow::Result<()> {
     let dir = args.next().expect("usage: warmup <models_dir> [runs]");
     let runs: usize = args.next().and_then(|s| s.parse().ok()).unwrap_or(30);
 
-    gliner25_rs::init("warmup");
+    let environment = gliner25_rs::init("warmup")?;
     let t0 = Instant::now();
-    let mut engine = BoundaryEngine::new(BoundaryConfig::new(&dir))?;
+    let mut engine = BoundaryEngine::new(&environment, BoundaryConfig::new(&dir))?;
     println!("session build: {:.2}s", t0.elapsed().as_secs_f64());
 
     let tasks = vec![SchemaTask::Entities(vec![

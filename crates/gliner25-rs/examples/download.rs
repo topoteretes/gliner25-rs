@@ -14,14 +14,16 @@ use std::time::Instant;
 
 fn main() -> anyhow::Result<()> {
     let dir = std::env::args().nth(1).unwrap_or_else(|| "models/gliner2.5-onnx".to_string());
-    gliner25_rs::init("gliner25-download-example");
+    let environment = gliner25_rs::init("gliner25-download-example")?;
 
     let present = std::path::Path::new(&dir).join("boundary_manifest.json").exists();
     println!("{dir}: {}", if present { "present, no fetch" } else { "absent, fetching" });
 
     let t0 = Instant::now();
-    let mut engine =
-        BoundaryEngine::new(BoundaryConfig::new(&dir).or_download(hub::GLINER25_MULTI_V1))?;
+    let mut engine = BoundaryEngine::new(
+        &environment,
+        BoundaryConfig::new(&dir).or_download(hub::GLINER25_MULTI_V1),
+    )?;
     println!("ready in {:.1}s", t0.elapsed().as_secs_f32());
 
     let text = "Giuseppe Verdi, g.verdi@example.it, Milano.";
