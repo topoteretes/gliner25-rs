@@ -327,6 +327,15 @@ pub fn build_session(
         builder = builder
             .with_execution_providers(providers)
             .map_err(ort::Error::<()>::from)?;
+    } else {
+        // COGNEE FORK DELTA 8: no memory pattern on the CPU. ONNX Runtime plans
+        // one block for a whole run from an earlier run's shapes and allocates it
+        // on top of the arena that already served that run, and keeps both. With
+        // the fp32 base export that is ~380 MB, for no gain in time. Device
+        // providers keep the default: it was not measured there.
+        builder = builder
+            .with_memory_pattern(false)
+            .map_err(ort::Error::<()>::from)?;
     }
 
     builder
