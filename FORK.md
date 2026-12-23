@@ -417,6 +417,33 @@ another shape for it.
 
 ---
 
+## Delta 8 — no memory pattern on the CPU
+
+**File:** `crates/gliner25-rs/src/runtime.rs`, `build_session` (marked
+`COGNEE FORK DELTA 8`).
+
+ONNX Runtime's memory pattern (on by default) plans one block for a whole run
+from an earlier run's shapes. It allocates that block on top of the arena that
+served the earlier run and keeps both for the life of the session. A session
+with no execution provider now switches it off.
+
+Measured with the fp32 base export, one process per run (the full label set
+once, then 10 chunks on x86-64 Linux and 4 on an arm64 phone):
+
+| | Peak RSS before | after | Time before | after |
+|---|---|---|---|---|
+| x86-64 | 1951 MB | 1573 MB | 26.5 s | 25.5 s |
+| arm64 (Galaxy S24 Ultra), 3 runs each | 1936 MB | 1400 MB | 38.1 s | 39.1 s |
+
+The phone runs alternated and it warmed up as they went, which accounts for the
+last difference. The option moves buffers, not arithmetic: `tests/cognee_contract.rs` still
+reports 1.000 on all four measures.
+Device providers keep the default, because it was not measured there.
+
+**Not sent upstream** yet.
+
+---
+
 ## Deliberately not changed
 
 - **Formatting.** Upstream's tree is not `cargo fmt`-clean under default
